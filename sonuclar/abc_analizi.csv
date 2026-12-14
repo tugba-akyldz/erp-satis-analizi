@@ -1,0 +1,29 @@
+urun_no,urun,kategori,ciro_tl,kumulatif_pay_yuzde,abc_sinifi
+M200017,Mercimek 5 kg,Gıda,38281766.0,17.2,A
+M200027,El Kremi,Kişisel Bakım,32118822.0,31.7,A
+M200007,Kağıt Havlu 12'li,Kağıt Ürünleri,31356533.0,45.8,A
+M200022,Türk Kahvesi 1 kg,İçecek,28681365.0,58.8,A
+M200020,Meyve Suyu 12'li,İçecek,21140406.0,68.3,A
+M200003,Çamaşır Suyu 4 L,Temizlik,17020839.0,76.0,A
+M200004,Sıvı Sabun 3 L,Temizlik,7253242.0,79.2,A
+M200002,Yüzey Temizleyici,Temizlik,4180303.0,81.1,A
+M200012,Pirinç 5 kg,Gıda,4164786.0,83.0,B
+M200019,Maden Suyu 24'lü,İçecek,4061155.0,84.8,B
+M200024,Diş Macunu 3'lü,Kişisel Bakım,3598252.0,86.4,B
+M200016,Un 10 kg,Gıda,3261569.0,87.9,B
+M200006,Tuvalet Kağıdı 32'li,Kağıt Ürünleri,3258374.0,89.4,B
+M200011,Ayçiçek Yağı 5 L,Gıda,3244901.0,90.8,B
+M200023,Şampuan 700 ml,Kişisel Bakım,2821509.0,92.1,B
+M200026,Deodorant,Kişisel Bakım,2813458.0,93.4,B
+M200018,Su 12'li Koli,İçecek,2366749.0,94.4,B
+M200009,A4 Fotokopi Kağıdı,Kağıt Ürünleri,2201857.0,95.4,B
+M200013,Makarna 20'li Koli,Gıda,2187812.0,96.4,C
+M200008,Peçete 100'lü,Kağıt Ürünleri,1429616.0,97.1,C
+M200015,Çay 1 kg,Gıda,1272419.0,97.6,C
+M200010,Islak Mendil 3'lü,Kağıt Ürünleri,1050969.0,98.1,C
+M200025,Duş Jeli 750 ml,Kişisel Bakım,917731.0,98.5,C
+M200021,Gazlı İçecek 12'li,İçecek,913248.0,98.9,C
+M200005,Yumuşatıcı 5 L,Temizlik,878781.0,99.3,C
+M200014,Toz Şeker 5 kg,Gıda,783224.0,99.7,C
+M200001,Bulaşık Deterjanı 1 L,Temizlik,473336.0,99.9,C
+M200000,Çamaşır Deterjanı 5 kg,Temizlik,233067.0,100.0,C

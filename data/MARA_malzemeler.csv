@@ -1,0 +1,29 @@
+MATNR,MAKTX,MATKL,BIRIM_FIYAT,BIRIM_MALIYET
+M200000,Çamaşır Deterjanı 5 kg,Temizlik,122.22,89.48
+M200001,Bulaşık Deterjanı 1 L,Temizlik,242.83,183.0
+M200002,Yüzey Temizleyici,Temizlik,322.02,226.58
+M200003,Çamaşır Suyu 4 L,Temizlik,444.29,348.95
+M200004,Sıvı Sabun 3 L,Temizlik,351.49,256.59
+M200005,Yumuşatıcı 5 L,Temizlik,208.2,167.63
+M200006,Tuvalet Kağıdı 32'li,Kağıt Ürünleri,73.1,58.65
+M200007,Kağıt Havlu 12'li,Kağıt Ürünleri,216.7,169.34
+M200008,Peçete 100'lü,Kağıt Ürünleri,208.79,163.32
+M200009,A4 Fotokopi Kağıdı,Kağıt Ürünleri,191.7,153.48
+M200010,Islak Mendil 3'lü,Kağıt Ürünleri,87.14,71.84
+M200011,Ayçiçek Yağı 5 L,Gıda,539.15,456.13
+M200012,Pirinç 5 kg,Gıda,550.65,504.97
+M200013,Makarna 20'li Koli,Gıda,298.71,273.65
+M200014,Toz Şeker 5 kg,Gıda,151.2,130.94
+M200015,Çay 1 kg,Gıda,489.42,419.97
+M200016,Un 10 kg,Gıda,574.66,494.69
+M200017,Mercimek 5 kg,Gıda,538.49,493.3
+M200018,Su 12'li Koli,İçecek,264.66,203.56
+M200019,Maden Suyu 24'lü,İçecek,782.24,664.45
+M200020,Meyve Suyu 12'li,İçecek,497.14,378.8
+M200021,Gazlı İçecek 12'li,İçecek,94.57,75.45
+M200022,Türk Kahvesi 1 kg,İçecek,813.38,620.36
+M200023,Şampuan 700 ml,Kişisel Bakım,109.41,68.06
+M200024,Diş Macunu 3'lü,Kişisel Bakım,137.01,85.22
+M200025,Duş Jeli 750 ml,Kişisel Bakım,124.74,82.51
+M200026,Deodorant,Kişisel Bakım,149.24,105.78
+M200027,El Kremi,Kişisel Bakım,271.64,196.09
