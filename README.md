@@ -67,7 +67,7 @@ Tüm sorgular [`sql/sorgular.sql`](sql/sorgular.sql) dosyasında, sonuçlar [`so
 ![Kategori ciro ve marj](grafikler/2_kategori_ciro_marj.png)
 
 - **Gıda**, cirosu en yüksek ikinci kategori (53,2 Mn TL), ama kâr marjı sadece **%6,7**.
-- **Kişisel Bakım**, cirosu daha düşük olsa da **%27,3** marjla neredeyse Gıda'nın **3 katı kâr** bırakıyor (11,6 Mn TL'ye karşı 3,5 Mn TL).
+- **Kişisel Bakım**, cirosu daha düşük olsa da **%27,3** marjla Gıda'nın **3 katından fazla kâr** bırakıyor (11,6 Mn TL'ye karşı 3,5 Mn TL).
 
 ### 3. Satışlar Marmara ve İç Anadolu'da yoğunlaşıyor, doğuda teslimat yavaş
 ![Bölge ciro ve teslimat](grafikler/3_bolge_ciro_teslimat.png)
