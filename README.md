@@ -4,6 +4,10 @@ Bir toptan satış şirketinin 23 aylık satış verisini **SQL** ile sorgulayı
 
 > **Kısaca:** 2026'da ciro bir önceki yılın aynı dönemine göre **%9,7** büyüdü. Ancak **Gıda** kategorisi en çok satanlardan biri olmasına rağmen sadece **%6,7 kâr marjı** bırakıyor. Ayrıca cironun **%80'i** sadece **8 üründen** geliyor.
 
+📊 **Etkileşimli pano:** https://tugba-akyldz.github.io/erp-satis-analizi/
+
+[![Satış analizi panosu](grafikler/0_pano.png)](https://tugba-akyldz.github.io/erp-satis-analizi/)
+
 ## İçindekiler
 - [Proje hakkında](#proje-hakkında)
 - [Veri seti](#veri-seti)
@@ -18,7 +22,7 @@ Bu projede bir veri analistinin günlük işini uçtan uca yaptım:
 
 1. **Veri hazırlama:** Müşteri, ürün ve sipariş tablolarından oluşan ilişkisel bir veri seti
 2. **SQL ile analiz:** `JOIN`, `GROUP BY`, `CASE WHEN`, `CTE (WITH)` ve **window function** (`SUM() OVER`) kullanan 8 iş sorusu
-3. **Görselleştirme:** Python (pandas, matplotlib) ile grafikler
+3. **Görselleştirme:** Python (pandas, matplotlib) ile grafikler ve etkileşimli bir web panosu (Chart.js)
 4. **Yorumlama:** Bulgular ve iş önerileri
 
 **Kullanılan araçlar:** SQL (SQLite) · Python · pandas · matplotlib
@@ -105,7 +109,10 @@ Tüm sorgular [`sql/sorgular.sql`](sql/sorgular.sql) dosyasında, sonuçlar [`so
 ├── sql/sorgular.sql        # 8 iş sorusunun SQL sorguları
 ├── src/
 │   ├── veri_uret.py        # Örnek veriyi üretir
-│   └── analiz.py           # Veriyi SQLite'a yükler, sorguları çalıştırır, grafikleri çizer
+│   ├── analiz.py           # Veriyi SQLite'a yükler, sorguları çalıştırır, grafikleri çizer
+│   ├── dashboard_uret.py   # Sonuçlardan etkileşimli panoyu (index.html) üretir
+│   └── dashboard_sablon.html
+├── index.html              # Etkileşimli pano (GitHub Pages)
 ├── sonuclar/               # Her sorgunun sonucu (CSV)
 ├── grafikler/              # Grafikler (PNG)
 └── requirements.txt
@@ -119,6 +126,7 @@ pip install -r requirements.txt
 
 python src/veri_uret.py   # (isteğe bağlı) veriyi yeniden üretir
 python src/analiz.py      # sorguları çalıştırır, sonuçları ve grafikleri üretir
+python src/dashboard_uret.py  # etkileşimli panoyu (index.html) üretir
 ```
 
 ## Hazırlayan

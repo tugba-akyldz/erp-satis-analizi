@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satış Analizi Panosu | Tuğba Akyıldız</title>
+<meta name="description" content="SAP SD tablolarından esinlenen satış verisinin SQL ve Python ile analizi: ciro, kâr marjı, bölge, ABC analizi ve iskonto etkisi.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f5f7fa; --card:#fff; --ink:#1c2633; --muted:#5d6b7c; --line:#e2e7ee; --a:#2f5d8a; --b:#e08a3c; --ok:#2e7d5b; --bad:#b8452f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 20px; }
+  header { background:var(--a); color:#fff; padding:28px 0 24px; }
+  header h1 { margin:0 0 4px; font-size:1.7rem; }
+  header p { margin:0; opacity:.85; }
+  header .links { margin-top:12px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+  header a { color:#fff; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:-18px 0 20px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi b { display:block; font-size:1.45rem; }
+  .kpi span { color:var(--muted); font-size:.85rem; }
+  .up { color:var(--ok); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(460px,1fr)); gap:16px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; min-width:0; }
+  .card h2 { margin:0 0 2px; font-size:1.05rem; }
+  .card .note { margin:0 0 12px; color:var(--muted); font-size:.88rem; }
+  .chart { position:relative; height:280px; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { height:8px; background:var(--a); border-radius:4px; }
+  .findings { margin:0; padding-left:20px; }
+  .findings li { margin-bottom:6px; }
+  footer { color:var(--muted); font-size:.85rem; padding:20px 0 40px; }
+  @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Satış Analizi Panosu</h1>
+    <p>Toptan satış şirketi · Ocak 2025 – Kasım 2026 · SAP SD tablo yapısı (KNA1, MARA, VBAK, VBAP) · SQL + Python</p>
+    <div class="links">
+      <a href="https://github.com/tugba-akyldz/erp-satis-analizi">Kaynak kod ve SQL sorguları</a>
+      <a href="https://tugba-akyldz.github.io">Portfolyo</a>
+      <a href="https://www.linkedin.com/in/tu%C4%9Fba-aky%C4%B1ld%C4%B1z-a53209294">LinkedIn</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Aylık ciro: 2025 ve 2026</h2>
+      <p class="note" id="note-ay"></p>
+      <div class="chart"><canvas id="c-ay"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Kategori: ciro ve kâr marjı</h2>
+      <p class="note">Gıda çok satıyor ama en düşük marjı bırakıyor.</p>
+      <div class="chart"><canvas id="c-kat"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>ABC analizi (Pareto)</h2>
+      <p class="note" id="note-abc"></p>
+      <div class="chart"><canvas id="c-abc"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Bölge performansı</h2>
+      <p class="note">Doğuya gidildikçe teslimat süresi uzuyor.</p>
+      <table id="t-bolge"></table>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>En çok ciro yapan 10 müşteri</h2>
+      <p class="note" id="note-mus"></p>
+      <table id="t-mus"></table>
+    </div>
+    <div class="card">
+      <h2>İskontonun kâr marjına etkisi</h2>
+      <p class="note">Her 5 puanlık iskonto, marjı yaklaşık 4 puan düşürüyor.</p>
+      <div class="chart" style="height:200px"><canvas id="c-isk"></canvas></div>
+      <h2 style="margin-top:18px">Öne çıkan öneriler</h2>
+      <ul class="findings">
+        <li>Gıda'da fiyatlama ve tedarik maliyetini gözden geçirmek</li>
+        <li>Yüksek marjlı Kişisel Bakım kategorisini büyütmek</li>
+        <li>A sınıfı 8 ürünün stoğunu garanti altına almak</li>
+        <li>İskontoyu minimum sipariş tutarına bağlamak</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer class="wrap">
+  Veri seti sentetiktir (örnek veri), gerçek bir şirkete ait değildir. Hazırlayan: Tuğba Akyıldız · Yönetim Bilişim Sistemleri
+</footer>
+
+<script>
+const D = /*__VERI__*/null;
+const A = "#2f5d8a", B = "#e08a3c", MUTED = "#5d6b7c";
+const fmt = new Intl.NumberFormat("tr-TR");
+const mn = v => (v / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " Mn";
+const pct = v => "%" + Number(v).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+const g = D.genel_ozet[0];
+const [y25, y26] = D.yillik_karsilastirma;
+const buyume = (y26.ciro_tl / y25.ciro_tl - 1) * 100;
+document.getElementById("kpis").innerHTML = [
+  [mn(g.toplam_ciro_tl) + " TL", "Toplam ciro"],
+  [mn(g.toplam_kar_tl) + " TL", "Toplam kâr"],
+  [pct(g.kar_marji_yuzde), "Kâr marjı"],
+  [fmt.format(g.siparis_sayisi), "Sipariş"],
+  [pct(g.iptal_orani_yuzde), "İptal oranı"],
+  [`+${pct(buyume)}`, "2026 büyüme (ilk 11 ay)", "up"],
+].map(([v, l, c]) => `<div class="kpi"><b class="${c || ""}">${v}</b><span>${l}</span></div>`).join("");
+
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.color = MUTED;
+
+// Aylık ciro
+const aylar = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+const seri = yil => aylar.map((_, i) => {
+  const r = D.aylik_ciro.find(x => x.ay === `${yil}-${String(i + 1).padStart(2, "0")}`);
+  return r ? r.ciro_tl : null;
+});
+document.getElementById("note-ay").textContent =
+  `2026'nın ilk 11 ayı, 2025'in aynı dönemine göre %${buyume.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} büyüdü. Zirve aralıkta, dip yaz aylarında.`;
+new Chart(document.getElementById("c-ay"), {
+  type: "line",
+  data: { labels: aylar, datasets: [
+    { label: "2025", data: seri(2025), borderColor: "#9fb3c8", backgroundColor: "#9fb3c8", tension: .3 },
+    { label: "2026", data: seri(2026), borderColor: A, backgroundColor: A, tension: .3, borderWidth: 3 },
+  ]},
+  options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+    scales: { y: { ticks: { callback: v => mn(v) } } },
+    plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${mn(c.raw)} TL` } } } },
+});
+
+// Kategori
+const kat = [...D.kategori_performansi].sort((a, b) => b.ciro_tl - a.ciro_tl);
+new Chart(document.getElementById("c-kat"), {
+  data: { labels: kat.map(k => k.kategori), datasets: [
+    { type: "bar", label: "Ciro (TL)", data: kat.map(k => k.ciro_tl), backgroundColor: A, yAxisID: "y", order: 1 },
+    { type: "line", label: "Kâr marjı (%)", data: kat.map(k => k.kar_marji_yuzde), borderColor: B, backgroundColor: B, yAxisID: "y1", pointRadius: 5, borderWidth: 3, order: 0 },
+  ]},
+  options: { maintainAspectRatio: false,
+    scales: { y: { ticks: { callback: v => mn(v) } }, y1: { position: "right", min: 0, max: 30, grid: { display: false }, ticks: { callback: v => "%" + v } } },
+    plugins: { tooltip: { callbacks: { label: c => c.dataset.yAxisID === "y1" ? `Marj: ${pct(c.raw)}` : `Ciro: ${mn(c.raw)} TL` } } } },
+});
+
+// ABC
+const abc = D.abc_analizi;
+const aSay = abc.filter(r => r.abc_sinifi === "A").length;
+document.getElementById("note-abc").textContent =
+  `${abc.length} üründen sadece ${aSay}'i (A sınıfı) cironun yaklaşık %80'ini oluşturuyor.`;
+const renk = { A: A, B: "#7d9cbc", C: "#c9d5e2" };
+new Chart(document.getElementById("c-abc"), {
+  data: { labels: abc.map(r => r.urun), datasets: [
+    { type: "bar", label: "Ciro", data: abc.map(r => r.ciro_tl), backgroundColor: abc.map(r => renk[r.abc_sinifi]), yAxisID: "y", order: 1 },
+    { type: "line", label: "Kümülatif pay (%)", data: abc.map(r => r.kumulatif_pay_yuzde), borderColor: B, pointRadius: 0, borderWidth: 3, yAxisID: "y1", order: 0 },
+  ]},
+  options: { maintainAspectRatio: false,
+    scales: { x: { ticks: { display: false } }, y: { ticks: { callback: v => mn(v) } },
+      y1: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: v => "%" + v } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: {
+      title: c => `${abc[c[0].dataIndex].urun} (${abc[c[0].dataIndex].abc_sinifi} sınıfı)`,
+      label: c => c.dataset.yAxisID === "y1" ? `Kümülatif: ${pct(c.raw)}` : `Ciro: ${mn(c.raw)} TL` } } } },
+});
+
+// Bölge tablosu
+const maxB = Math.max(...D.bolge_performansi.map(r => r.ciro_tl));
+document.getElementById("t-bolge").innerHTML =
+  `<tr><th>Bölge</th><th class="n">Müşteri</th><th class="n">Ciro (TL)</th><th style="width:28%"></th><th class="n">Teslimat</th></tr>` +
+  D.bolge_performansi.map(r => `<tr><td>${esc(r.bolge)}</td><td class="n">${r.musteri_sayisi}</td><td class="n">${mn(r.ciro_tl)}</td>
+    <td><div class="bar" style="width:${(r.ciro_tl / maxB * 100).toFixed(1)}%"></div></td>
+    <td class="n" style="color:${r.ort_teslim_gun >= 5 ? "var(--bad)" : "inherit"}">${r.ort_teslim_gun.toLocaleString("tr-TR", { minimumFractionDigits: 1 })} gün</td></tr>`).join("");
+
+// Müşteriler
+const mus = D.en_iyi_musteriler;
+const top10 = mus.reduce((s, r) => s + r.ciro_payi_yuzde, 0);
+document.getElementById("note-mus").textContent = `İlk 10 müşteri cironun %${top10.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}'ini yapıyor: müşteri yoğunlaşma riski.`;
+document.getElementById("t-mus").innerHTML =
+  `<tr><th>Müşteri</th><th>Şehir</th><th>Tip</th><th class="n">Ciro (TL)</th><th class="n">Pay</th></tr>` +
+  mus.map(r => `<tr><td>${esc(r.musteri)}</td><td>${esc(r.sehir)}</td><td>${esc(r.tip)}</td><td class="n">${mn(r.ciro_tl)}</td><td class="n">${pct(r.ciro_payi_yuzde)}</td></tr>`).join("");
+
+// İskonto
+new Chart(document.getElementById("c-isk"), {
+  type: "bar",
+  data: { labels: D.iskonto_etkisi.map(r => "%" + parseInt(r.iskonto) + " iskonto"), datasets: [
+    { label: "Kâr marjı", data: D.iskonto_etkisi.map(r => r.kar_marji_yuzde), backgroundColor: [A, "#7d9cbc", B] } ]},
+  options: { maintainAspectRatio: false, indexAxis: "y",
+    scales: { x: { min: 0, ticks: { callback: v => "%" + v } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `Marj: ${pct(c.raw)} · ${fmt.format(D.iskonto_etkisi[c.dataIndex].kalem_sayisi)} kalem` } } } },
+});
+</script>
+</body>
+</html>

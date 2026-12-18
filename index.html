@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satış Analizi Panosu | Tuğba Akyıldız</title>
+<meta name="description" content="SAP SD tablolarından esinlenen satış verisinin SQL ve Python ile analizi: ciro, kâr marjı, bölge, ABC analizi ve iskonto etkisi.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f5f7fa; --card:#fff; --ink:#1c2633; --muted:#5d6b7c; --line:#e2e7ee; --a:#2f5d8a; --b:#e08a3c; --ok:#2e7d5b; --bad:#b8452f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 20px; }
+  header { background:var(--a); color:#fff; padding:28px 0 24px; }
+  header h1 { margin:0 0 4px; font-size:1.7rem; }
+  header p { margin:0; opacity:.85; }
+  header .links { margin-top:12px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+  header a { color:#fff; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:-18px 0 20px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi b { display:block; font-size:1.45rem; }
+  .kpi span { color:var(--muted); font-size:.85rem; }
+  .up { color:var(--ok); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(460px,1fr)); gap:16px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; min-width:0; }
+  .card h2 { margin:0 0 2px; font-size:1.05rem; }
+  .card .note { margin:0 0 12px; color:var(--muted); font-size:.88rem; }
+  .chart { position:relative; height:280px; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { height:8px; background:var(--a); border-radius:4px; }
+  .findings { margin:0; padding-left:20px; }
+  .findings li { margin-bottom:6px; }
+  footer { color:var(--muted); font-size:.85rem; padding:20px 0 40px; }
+  @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Satış Analizi Panosu</h1>
+    <p>Toptan satış şirketi · Ocak 2025 – Kasım 2026 · SAP SD tablo yapısı (KNA1, MARA, VBAK, VBAP) · SQL + Python</p>
+    <div class="links">
+      <a href="https://github.com/tugba-akyldz/erp-satis-analizi">Kaynak kod ve SQL sorguları</a>
+      <a href="https://tugba-akyldz.github.io">Portfolyo</a>
+      <a href="https://www.linkedin.com/in/tu%C4%9Fba-aky%C4%B1ld%C4%B1z-a53209294">LinkedIn</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Aylık ciro: 2025 ve 2026</h2>
+      <p class="note" id="note-ay"></p>
+      <div class="chart"><canvas id="c-ay"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Kategori: ciro ve kâr marjı</h2>
+      <p class="note">Gıda çok satıyor ama en düşük marjı bırakıyor.</p>
+      <div class="chart"><canvas id="c-kat"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>ABC analizi (Pareto)</h2>
+      <p class="note" id="note-abc"></p>
+      <div class="chart"><canvas id="c-abc"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Bölge performansı</h2>
+      <p class="note">Doğuya gidildikçe teslimat süresi uzuyor.</p>
+      <table id="t-bolge"></table>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>En çok ciro yapan 10 müşteri</h2>
+      <p class="note" id="note-mus"></p>
+      <table id="t-mus"></table>
+    </div>
+    <div class="card">
+      <h2>İskontonun kâr marjına etkisi</h2>
+      <p class="note">Her 5 puanlık iskonto, marjı yaklaşık 4 puan düşürüyor.</p>
+      <div class="chart" style="height:200px"><canvas id="c-isk"></canvas></div>
+      <h2 style="margin-top:18px">Öne çıkan öneriler</h2>
+      <ul class="findings">
+        <li>Gıda'da fiyatlama ve tedarik maliyetini gözden geçirmek</li>
+        <li>Yüksek marjlı Kişisel Bakım kategorisini büyütmek</li>
+        <li>A sınıfı 8 ürünün stoğunu garanti altına almak</li>
+        <li>İskontoyu minimum sipariş tutarına bağlamak</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer class="wrap">
+  Veri seti sentetiktir (örnek veri), gerçek bir şirkete ait değildir. Hazırlayan: Tuğba Akyıldız · Yönetim Bilişim Sistemleri
+</footer>
+
+<script>
+const D = {"genel_ozet": [{"toplam_ciro_tl": 221966089.0, "toplam_kar_tl": 40895855.0, "kar_marji_yuzde": 18.4, "siparis_sayisi": 3842, "aktif_musteri": 150, "iptal_orani_yuzde": 4.0}], "aylik_ciro": [{"ay": "2025-01", "ciro_tl": 10433586.0, "siparis_sayisi": 168}, {"ay": "2025-02", "ciro_tl": 7977129.0, "siparis_sayisi": 136}, {"ay": "2025-03", "ciro_tl": 8318683.0, "siparis_sayisi": 154}, {"ay": "2025-04", "ciro_tl": 9149344.0, "siparis_sayisi": 155}, {"ay": "2025-05", "ciro_tl": 9700322.0, "siparis_sayisi": 162}, {"ay": "2025-06", "ciro_tl": 7688401.0, "siparis_sayisi": 130}, {"ay": "2025-07", "ciro_tl": 8385461.0, "siparis_sayisi": 148}, {"ay": "2025-08", "ciro_tl": 8024036.0, "siparis_sayisi": 145}, {"ay": "2025-09", "ciro_tl": 9547240.0, "siparis_sayisi": 176}, {"ay": "2025-10", "ciro_tl": 9396721.0, "siparis_sayisi": 163}, {"ay": "2025-11", "ciro_tl": 10534404.0, "siparis_sayisi": 178}, {"ay": "2025-12", "ciro_tl": 14011022.0, "siparis_sayisi": 238}, {"ay": "2026-01", "ciro_tl": 10890391.0, "siparis_sayisi": 202}, {"ay": "2026-02", "ciro_tl": 8743515.0, "siparis_sayisi": 145}, {"ay": "2026-03", "ciro_tl": 8546312.0, "siparis_sayisi": 154}, {"ay": "2026-04", "ciro_tl": 9983585.0, "siparis_sayisi": 166}, {"ay": "2026-05", "ciro_tl": 8930202.0, "siparis_sayisi": 142}, {"ay": "2026-06", "ciro_tl": 8964952.0, "siparis_sayisi": 160}, {"ay": "2026-07", "ciro_tl": 8223292.0, "siparis_sayisi": 151}, {"ay": "2026-08", "ciro_tl": 8740075.0, "siparis_sayisi": 154}, {"ay": "2026-09", "ciro_tl": 12156416.0, "siparis_sayisi": 206}, {"ay": "2026-10", "ciro_tl": 11513212.0, "siparis_sayisi": 199}, {"ay": "2026-11", "ciro_tl": 12107786.0, "siparis_sayisi": 210}], "yillik_karsilastirma": [{"yil": 2025, "ciro_tl": 99155328.0, "siparis_sayisi": 1715, "ortalama_siparis_tutari_tl": 57817.0}, {"yil": 2026, "ciro_tl": 108799739.0, "siparis_sayisi": 1889, "ortalama_siparis_tutari_tl": 57596.0}], "kategori_performansi": [{"kategori": "İçecek", "ciro_tl": 57162923.0, "kar_tl": 11792788.0, "kar_marji_yuzde": 20.6}, {"kategori": "Gıda", "ciro_tl": 53196476.0, "kar_tl": 3548746.0, "kar_marji_yuzde": 6.7}, {"kategori": "Kişisel Bakım", "ciro_tl": 42269772.0, "kar_tl": 11555504.0, "kar_marji_yuzde": 27.3}, {"kategori": "Kağıt Ürünleri", "ciro_tl": 39297349.0, "kar_tl": 7494947.0, "kar_marji_yuzde": 19.1}, {"kategori": "Temizlik", "ciro_tl": 30039568.0, "kar_tl": 6503871.0, "kar_marji_yuzde": 21.7}], "bolge_performansi": [{"bolge": "Marmara", "musteri_sayisi": 57, "ciro_tl": 88442616.0, "ort_teslim_gun": 2.2}, {"bolge": "İç Anadolu", "musteri_sayisi": 38, "ciro_tl": 64488542.0, "ort_teslim_gun": 3.1}, {"bolge": "Ege", "musteri_sayisi": 22, "ciro_tl": 33892164.0, "ort_teslim_gun": 3.0}, {"bolge": "Akdeniz", "musteri_sayisi": 19, "ciro_tl": 25973922.0, "ort_teslim_gun": 4.1}, {"bolge": "Güneydoğu Anadolu", "musteri_sayisi": 8, "ciro_tl": 4437584.0, "ort_teslim_gun": 5.3}, {"bolge": "Karadeniz", "musteri_sayisi": 5, "ciro_tl": 4078357.0, "ort_teslim_gun": 3.8}, {"bolge": "Doğu Anadolu", "musteri_sayisi": 1, "ciro_tl": 652905.0, "ort_teslim_gun": 7.2}], "en_iyi_musteriler": [{"musteri_no": "C100133", "musteri": "Marmara Ltd. Şti.", "sehir": "Kocaeli", "tip": "Kurumsal", "ciro_tl": 16699464.0, "ciro_payi_yuzde": 7.5}, {"musteri_no": "C100107", "musteri": "Yeni Ticaret A.Ş.", "sehir": "İstanbul", "tip": "Kurumsal", "ciro_tl": 11583944.0, "ciro_payi_yuzde": 5.2}, {"musteri_no": "C100147", "musteri": "Kaya Yapı Market", "sehir": "Ankara", "tip": "Perakende", "ciro_tl": 10639098.0, "ciro_payi_yuzde": 4.8}, {"musteri_no": "C100001", "musteri": "Anadolu Gıda A.Ş.", "sehir": "Ankara", "tip": "Toptancı", "ciro_tl": 9374151.0, "ciro_payi_yuzde": 4.2}, {"musteri_no": "C100070", "musteri": "Altın Ltd. Şti.", "sehir": "İstanbul", "tip": "Perakende", "ciro_tl": 8719754.0, "ciro_payi_yuzde": 3.9}, {"musteri_no": "C100055", "musteri": "Doğa Ltd. Şti.", "sehir": "Antalya", "tip": "Perakende", "ciro_tl": 8493430.0, "ciro_payi_yuzde": 3.8}, {"musteri_no": "C100121", "musteri": "Doğa Ltd. Şti.", "sehir": "İzmir", "tip": "Toptancı", "ciro_tl": 7073665.0, "ciro_payi_yuzde": 3.2}, {"musteri_no": "C100019", "musteri": "Marmara Gıda A.Ş.", "sehir": "İzmir", "tip": "Kurumsal", "ciro_tl": 6518289.0, "ciro_payi_yuzde": 2.9}, {"musteri_no": "C100014", "musteri": "Ege Market", "sehir": "Ankara", "tip": "Perakende", "ciro_tl": 5525740.0, "ciro_payi_yuzde": 2.5}, {"musteri_no": "C100149", "musteri": "Atlas Market", "sehir": "İstanbul", "tip": "Perakende", "ciro_tl": 5355925.0, "ciro_payi_yuzde": 2.4}], "abc_analizi": [{"urun_no": "M200017", "urun": "Mercimek 5 kg", "kategori": "Gıda", "ciro_tl": 38281766.0, "kumulatif_pay_yuzde": 17.2, "abc_sinifi": "A"}, {"urun_no": "M200027", "urun": "El Kremi", "kategori": "Kişisel Bakım", "ciro_tl": 32118822.0, "kumulatif_pay_yuzde": 31.7, "abc_sinifi": "A"}, {"urun_no": "M200007", "urun": "Kağıt Havlu 12'li", "kategori": "Kağıt Ürünleri", "ciro_tl": 31356533.0, "kumulatif_pay_yuzde": 45.8, "abc_sinifi": "A"}, {"urun_no": "M200022", "urun": "Türk Kahvesi 1 kg", "kategori": "İçecek", "ciro_tl": 28681365.0, "kumulatif_pay_yuzde": 58.8, "abc_sinifi": "A"}, {"urun_no": "M200020", "urun": "Meyve Suyu 12'li", "kategori": "İçecek", "ciro_tl": 21140406.0, "kumulatif_pay_yuzde": 68.3, "abc_sinifi": "A"}, {"urun_no": "M200003", "urun": "Çamaşır Suyu 4 L", "kategori": "Temizlik", "ciro_tl": 17020839.0, "kumulatif_pay_yuzde": 76.0, "abc_sinifi": "A"}, {"urun_no": "M200004", "urun": "Sıvı Sabun 3 L", "kategori": "Temizlik", "ciro_tl": 7253242.0, "kumulatif_pay_yuzde": 79.2, "abc_sinifi": "A"}, {"urun_no": "M200002", "urun": "Yüzey Temizleyici", "kategori": "Temizlik", "ciro_tl": 4180303.0, "kumulatif_pay_yuzde": 81.1, "abc_sinifi": "A"}, {"urun_no": "M200012", "urun": "Pirinç 5 kg", "kategori": "Gıda", "ciro_tl": 4164786.0, "kumulatif_pay_yuzde": 83.0, "abc_sinifi": "B"}, {"urun_no": "M200019", "urun": "Maden Suyu 24'lü", "kategori": "İçecek", "ciro_tl": 4061155.0, "kumulatif_pay_yuzde": 84.8, "abc_sinifi": "B"}, {"urun_no": "M200024", "urun": "Diş Macunu 3'lü", "kategori": "Kişisel Bakım", "ciro_tl": 3598252.0, "kumulatif_pay_yuzde": 86.4, "abc_sinifi": "B"}, {"urun_no": "M200016", "urun": "Un 10 kg", "kategori": "Gıda", "ciro_tl": 3261569.0, "kumulatif_pay_yuzde": 87.9, "abc_sinifi": "B"}, {"urun_no": "M200006", "urun": "Tuvalet Kağıdı 32'li", "kategori": "Kağıt Ürünleri", "ciro_tl": 3258374.0, "kumulatif_pay_yuzde": 89.4, "abc_sinifi": "B"}, {"urun_no": "M200011", "urun": "Ayçiçek Yağı 5 L", "kategori": "Gıda", "ciro_tl": 3244901.0, "kumulatif_pay_yuzde": 90.8, "abc_sinifi": "B"}, {"urun_no": "M200023", "urun": "Şampuan 700 ml", "kategori": "Kişisel Bakım", "ciro_tl": 2821509.0, "kumulatif_pay_yuzde": 92.1, "abc_sinifi": "B"}, {"urun_no": "M200026", "urun": "Deodorant", "kategori": "Kişisel Bakım", "ciro_tl": 2813458.0, "kumulatif_pay_yuzde": 93.4, "abc_sinifi": "B"}, {"urun_no": "M200018", "urun": "Su 12'li Koli", "kategori": "İçecek", "ciro_tl": 2366749.0, "kumulatif_pay_yuzde": 94.4, "abc_sinifi": "B"}, {"urun_no": "M200009", "urun": "A4 Fotokopi Kağıdı", "kategori": "Kağıt Ürünleri", "ciro_tl": 2201857.0, "kumulatif_pay_yuzde": 95.4, "abc_sinifi": "B"}, {"urun_no": "M200013", "urun": "Makarna 20'li Koli", "kategori": "Gıda", "ciro_tl": 2187812.0, "kumulatif_pay_yuzde": 96.4, "abc_sinifi": "C"}, {"urun_no": "M200008", "urun": "Peçete 100'lü", "kategori": "Kağıt Ürünleri", "ciro_tl": 1429616.0, "kumulatif_pay_yuzde": 97.1, "abc_sinifi": "C"}, {"urun_no": "M200015", "urun": "Çay 1 kg", "kategori": "Gıda", "ciro_tl": 1272419.0, "kumulatif_pay_yuzde": 97.6, "abc_sinifi": "C"}, {"urun_no": "M200010", "urun": "Islak Mendil 3'lü", "kategori": "Kağıt Ürünleri", "ciro_tl": 1050969.0, "kumulatif_pay_yuzde": 98.1, "abc_sinifi": "C"}, {"urun_no": "M200025", "urun": "Duş Jeli 750 ml", "kategori": "Kişisel Bakım", "ciro_tl": 917731.0, "kumulatif_pay_yuzde": 98.5, "abc_sinifi": "C"}, {"urun_no": "M200021", "urun": "Gazlı İçecek 12'li", "kategori": "İçecek", "ciro_tl": 913248.0, "kumulatif_pay_yuzde": 98.9, "abc_sinifi": "C"}, {"urun_no": "M200005", "urun": "Yumuşatıcı 5 L", "kategori": "Temizlik", "ciro_tl": 878781.0, "kumulatif_pay_yuzde": 99.3, "abc_sinifi": "C"}, {"urun_no": "M200014", "urun": "Toz Şeker 5 kg", "kategori": "Gıda", "ciro_tl": 783224.0, "kumulatif_pay_yuzde": 99.7, "abc_sinifi": "C"}, {"urun_no": "M200001", "urun": "Bulaşık Deterjanı 1 L", "kategori": "Temizlik", "ciro_tl": 473336.0, "kumulatif_pay_yuzde": 99.9, "abc_sinifi": "C"}, {"urun_no": "M200000", "urun": "Çamaşır Deterjanı 5 kg", "kategori": "Temizlik", "ciro_tl": 233067.0, "kumulatif_pay_yuzde": 100.0, "abc_sinifi": "C"}], "iskonto_etkisi": [{"iskonto": "0%", "kalem_sayisi": 7011, "ciro_tl": 138036602.0, "kar_marji_yuzde": 20.8}, {"iskonto": "5%", "kalem_sayisi": 2282, "ciro_tl": 42880931.0, "kar_marji_yuzde": 16.7}, {"iskonto": "10%", "kalem_sayisi": 2291, "ciro_tl": 41048556.0, "kar_marji_yuzde": 12.2}]};
+const A = "#2f5d8a", B = "#e08a3c", MUTED = "#5d6b7c";
+const fmt = new Intl.NumberFormat("tr-TR");
+const mn = v => (v / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " Mn";
+const pct = v => "%" + Number(v).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+const g = D.genel_ozet[0];
+const [y25, y26] = D.yillik_karsilastirma;
+const buyume = (y26.ciro_tl / y25.ciro_tl - 1) * 100;
+document.getElementById("kpis").innerHTML = [
+  [mn(g.toplam_ciro_tl) + " TL", "Toplam ciro"],
+  [mn(g.toplam_kar_tl) + " TL", "Toplam kâr"],
+  [pct(g.kar_marji_yuzde), "Kâr marjı"],
+  [fmt.format(g.siparis_sayisi), "Sipariş"],
+  [pct(g.iptal_orani_yuzde), "İptal oranı"],
+  [`+${pct(buyume)}`, "2026 büyüme (ilk 11 ay)", "up"],
+].map(([v, l, c]) => `<div class="kpi"><b class="${c || ""}">${v}</b><span>${l}</span></div>`).join("");
+
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.color = MUTED;
+
+// Aylık ciro
+const aylar = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+const seri = yil => aylar.map((_, i) => {
+  const r = D.aylik_ciro.find(x => x.ay === `${yil}-${String(i + 1).padStart(2, "0")}`);
+  return r ? r.ciro_tl : null;
+});
+document.getElementById("note-ay").textContent =
+  `2026'nın ilk 11 ayı, 2025'in aynı dönemine göre %${buyume.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} büyüdü. Zirve aralıkta, dip yaz aylarında.`;
+new Chart(document.getElementById("c-ay"), {
+  type: "line",
+  data: { labels: aylar, datasets: [
+    { label: "2025", data: seri(2025), borderColor: "#9fb3c8", backgroundColor: "#9fb3c8", tension: .3 },
+    { label: "2026", data: seri(2026), borderColor: A, backgroundColor: A, tension: .3, borderWidth: 3 },
+  ]},
+  options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+    scales: { y: { ticks: { callback: v => mn(v) } } },
+    plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${mn(c.raw)} TL` } } } },
+});
+
+// Kategori
+const kat = [...D.kategori_performansi].sort((a, b) => b.ciro_tl - a.ciro_tl);
+new Chart(document.getElementById("c-kat"), {
+  data: { labels: kat.map(k => k.kategori), datasets: [
+    { type: "bar", label: "Ciro (TL)", data: kat.map(k => k.ciro_tl), backgroundColor: A, yAxisID: "y", order: 1 },
+    { type: "line", label: "Kâr marjı (%)", data: kat.map(k => k.kar_marji_yuzde), borderColor: B, backgroundColor: B, yAxisID: "y1", pointRadius: 5, borderWidth: 3, order: 0 },
+  ]},
+  options: { maintainAspectRatio: false,
+    scales: { y: { ticks: { callback: v => mn(v) } }, y1: { position: "right", min: 0, max: 30, grid: { display: false }, ticks: { callback: v => "%" + v } } },
+    plugins: { tooltip: { callbacks: { label: c => c.dataset.yAxisID === "y1" ? `Marj: ${pct(c.raw)}` : `Ciro: ${mn(c.raw)} TL` } } } },
+});
+
+// ABC
+const abc = D.abc_analizi;
+const aSay = abc.filter(r => r.abc_sinifi === "A").length;
+document.getElementById("note-abc").textContent =
+  `${abc.length} üründen sadece ${aSay}'i (A sınıfı) cironun yaklaşık %80'ini oluşturuyor.`;
+const renk = { A: A, B: "#7d9cbc", C: "#c9d5e2" };
+new Chart(document.getElementById("c-abc"), {
+  data: { labels: abc.map(r => r.urun), datasets: [
+    { type: "bar", label: "Ciro", data: abc.map(r => r.ciro_tl), backgroundColor: abc.map(r => renk[r.abc_sinifi]), yAxisID: "y", order: 1 },
+    { type: "line", label: "Kümülatif pay (%)", data: abc.map(r => r.kumulatif_pay_yuzde), borderColor: B, pointRadius: 0, borderWidth: 3, yAxisID: "y1", order: 0 },
+  ]},
+  options: { maintainAspectRatio: false,
+    scales: { x: { ticks: { display: false } }, y: { ticks: { callback: v => mn(v) } },
+      y1: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: v => "%" + v } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: {
+      title: c => `${abc[c[0].dataIndex].urun} (${abc[c[0].dataIndex].abc_sinifi} sınıfı)`,
+      label: c => c.dataset.yAxisID === "y1" ? `Kümülatif: ${pct(c.raw)}` : `Ciro: ${mn(c.raw)} TL` } } } },
+});
+
+// Bölge tablosu
+const maxB = Math.max(...D.bolge_performansi.map(r => r.ciro_tl));
+document.getElementById("t-bolge").innerHTML =
+  `<tr><th>Bölge</th><th class="n">Müşteri</th><th class="n">Ciro (TL)</th><th style="width:28%"></th><th class="n">Teslimat</th></tr>` +
+  D.bolge_performansi.map(r => `<tr><td>${esc(r.bolge)}</td><td class="n">${r.musteri_sayisi}</td><td class="n">${mn(r.ciro_tl)}</td>
+    <td><div class="bar" style="width:${(r.ciro_tl / maxB * 100).toFixed(1)}%"></div></td>
+    <td class="n" style="color:${r.ort_teslim_gun >= 5 ? "var(--bad)" : "inherit"}">${r.ort_teslim_gun.toLocaleString("tr-TR", { minimumFractionDigits: 1 })} gün</td></tr>`).join("");
+
+// Müşteriler
+const mus = D.en_iyi_musteriler;
+const top10 = mus.reduce((s, r) => s + r.ciro_payi_yuzde, 0);
+document.getElementById("note-mus").textContent = `İlk 10 müşteri cironun %${top10.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}'ini yapıyor: müşteri yoğunlaşma riski.`;
+document.getElementById("t-mus").innerHTML =
+  `<tr><th>Müşteri</th><th>Şehir</th><th>Tip</th><th class="n">Ciro (TL)</th><th class="n">Pay</th></tr>` +
+  mus.map(r => `<tr><td>${esc(r.musteri)}</td><td>${esc(r.sehir)}</td><td>${esc(r.tip)}</td><td class="n">${mn(r.ciro_tl)}</td><td class="n">${pct(r.ciro_payi_yuzde)}</td></tr>`).join("");
+
+// İskonto
+new Chart(document.getElementById("c-isk"), {
+  type: "bar",
+  data: { labels: D.iskonto_etkisi.map(r => "%" + parseInt(r.iskonto) + " iskonto"), datasets: [
+    { label: "Kâr marjı", data: D.iskonto_etkisi.map(r => r.kar_marji_yuzde), backgroundColor: [A, "#7d9cbc", B] } ]},
+  options: { maintainAspectRatio: false, indexAxis: "y",
+    scales: { x: { min: 0, ticks: { callback: v => "%" + v } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `Marj: ${pct(c.raw)} · ${fmt.format(D.iskonto_etkisi[c.dataIndex].kalem_sayisi)} kalem` } } } },
+});
+</script>
+</body>
+</html>
